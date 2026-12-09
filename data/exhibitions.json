@@ -1,0 +1,80 @@
+[
+  {
+    "id": "atlife-2026-tw",
+    "title_zh": "臺灣輔具暨長期照護大展 (ATLife)",
+    "title_orig": "ATLife Taiwan",
+    "category": "輔具",
+    "country": "台灣",
+    "city": "台北",
+    "venue": "台北南港展覽館1館",
+    "start_date": "2026-05-14",
+    "end_date": "2026-05-17",
+    "year": 2026,
+    "url": "https://www.chanchao.com.tw/ATLife/"
+  },
+  {
+    "id": "healthcare-expo-2026-tw",
+    "title_zh": "台灣醫療科技展 (Healthcare+ Expo Taiwan)",
+    "title_orig": "Healthcare+ Expo Taiwan",
+    "category": "智慧醫療",
+    "country": "台灣",
+    "city": "台北",
+    "venue": "台北南港展覽館1、2館",
+    "start_date": "2026-12-03",
+    "end_date": "2026-12-06",
+    "year": 2026,
+    "url": "https://expo.taiwan-healthcare.org/"
+  },
+  {
+    "id": "care-expo-2026-tw",
+    "title_zh": "台北國際照顧博覽會 (Cares Expo Taipei)",
+    "title_orig": "Cares Expo Taipei",
+    "category": "長照",
+    "country": "台灣",
+    "city": "台北",
+    "venue": "台北南港展覽館1館",
+    "start_date": "2026-09-10",
+    "end_date": "2026-09-12",
+    "year": 2026,
+    "url": "https://caresexpo.com/"
+  },
+  {
+    "id": "medica-2026-de",
+    "title_zh": "德國杜塞道夫國際醫療器材展 (MEDICA)",
+    "title_orig": "MEDICA - World Forum for Medicine",
+    "category": "智慧醫療",
+    "country": "德國",
+    "city": "杜塞道夫",
+    "venue": "Messe Düsseldorf",
+    "start_date": "2026-11-16",
+    "end_date": "2026-11-19",
+    "year": 2026,
+    "url": "https://www.medica-tradefair.com/"
+  },
+  {
+    "id": "hcr-2026-jp",
+    "title_zh": "日本東京國際福祉機器展 (H.C.R.)",
+    "title_orig": "International Home Care & Rehabilitation Exhibition",
+    "category": "輔具",
+    "country": "日本",
+    "city": "東京",
+    "venue": "Tokyo Big Sight (東京國際展示場)",
+    "start_date": "2026-10-07",
+    "end_date": "2026-10-09",
+    "year": 2026,
+    "url": "https://hcr.or.jp/"
+  },
+  {
+    "id": "ata-2027-us",
+    "title_zh": "美國遠距醫療協會年會暨展覽 (ATA Nexus)",
+    "title_orig": "ATA Nexus Annual Conference & Expo",
+    "category": "遠距醫療",
+    "country": "美國",
+    "city": "奧蘭多",
+    "venue": "Orange County Convention Center",
+    "start_date": "2027-05-02",
+    "end_date": "2027-05-05",
+    "year": 2027,
+    "url": "https://www.americantelemed.org/"
+  }
+]

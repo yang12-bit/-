@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全球智慧醫療與長照輔具展覽情報網</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- 引入 FullCalendar 製作年度展覽行事曆 -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+</head>
+<body>
+  <header class="hero-header">
+    <div class="container">
+      <div class="badge">GLOBAL HEALTH & CARE EXPO TRACKER</div>
+      <h1>全球智慧醫療與長照輔具展覽公告</h1>
+      <p class="subtitle">自動彙整國內外輔具、長照、遠距醫療與智慧醫療最新展會資訊</p>
+      <div class="update-info">資料每日自動同步更新 ｜ 最後更新：<span id="last-updated">載入中...</span></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 篩選控制面板 -->
+    <section class="filter-panel">
+      <div class="filter-grid">
+        <div class="filter-group">
+          <label for="search-input">關鍵字搜尋</label>
+          <input type="text" id="search-input" placeholder="輸入展名、城市、場館..." />
+        </div>
+        <div class="filter-group">
+          <label for="category-filter">展覽類別</label>
+          <select id="category-filter">
+            <option value="ALL">全部類別</option>
+            <option value="輔具">輔具</option>
+            <option value="長照">長照</option>
+            <option value="遠距醫療">遠距醫療</option>
+            <option value="智慧醫療">智慧醫療</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="country-filter">國家 / 地區</label>
+          <select id="country-filter">
+            <option value="ALL">全部國家</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="year-filter">年份</label>
+          <select id="year-filter">
+            <option value="ALL">全部年份</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 視圖切換按鈕 -->
+      <div class="view-controls">
+        <div class="result-count">共找到 <strong id="count-num">0</strong> 場展覽</div>
+        <div class="tab-buttons">
+          <button id="btn-list-view" class="tab-btn active">📋 展覽列表</button>
+          <button id="btn-calendar-view" class="tab-btn">📅 年度展覽行事曆</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 列表視圖 -->
+    <section id="list-view" class="expo-grid">
+      <!-- 卡片由 JS 動態生成 -->
+    </section>
+
+    <!-- 年度行事曆視圖 -->
+    <section id="calendar-view" class="calendar-container hidden">
+      <div id="calendar"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>自動化展會情報系統 • Powered by GitHub Actions & GitHub Pages</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

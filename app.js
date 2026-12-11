@@ -1,6 +1,14 @@
 let allExhibitions = [];
 let calendarInstance = null;
 
+// 四大分類對應的視覺樣式與圖示
+const CATEGORY_STYLES = {
+  "輔具": { bannerClass: "banner-assistive", icon: "🦽" },
+  "長照": { bannerClass: "banner-longterm", icon: "🏡" },
+  "遠距醫療": { bannerClass: "banner-telehealth", icon: "📡" },
+  "智慧醫療": { bannerClass: "banner-smart", icon: "🧬" }
+};
+
 document.addEventListener("DOMContentLoaded", async () => {
   await loadData();
   populateDropdowns();
@@ -10,15 +18,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 async function loadData() {
   try {
-    // 加入時間戳避免瀏覽器快取舊 JSON
     const res = await fetch(`data/exhibitions.json?t=${Date.now()}`);
-    allExhibitions = await res.json();
-    // 依開始日期由近到遠排序
+    const rawData = await res.json();
+
+    // 前端雙重把關：過濾掉結束日期已經過去的過期展覽
+    const todayStr = new Date().toISOString().split("T")[0];
+    allExhibitions = rawData.filter(item => {
+      const endDate = item.end_date || item.start_date;
+      return endDate >= todayStr;
+    });
+
     allExhibitions.sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
 
     const lastModified = res.headers.get("Last-Modified");
     document.getElementById("last-updated").textContent = lastModified
-      ? new Date(lastModified).toLocaleDateString("zh-TW")
+      ? new Date(lastModified).toLocaleString("zh-TW", { hour12: false })
       : new Date().toLocaleDateString("zh-TW");
   } catch (err) {
     console.error("讀取展覽資料失敗:", err);
@@ -29,8 +43,12 @@ function populateDropdowns() {
   const countrySelect = document.getElementById("country-filter");
   const yearSelect = document.getElementById("year-filter");
 
-  const countries = [...new Set(allExhibitions.map(e => e.country))].sort();
-  const years = [...new Set(allExhibitions.map(e => e.year))].sort((a, b) => a - b);
+  // 自動依據資料庫裡的所有國家產生選項（不限制國家數量）
+  const countries = [...new Set(allExhibitions.map(e => e.country).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, "zh-Hant")
+  );
+  // 自動依據所有未來年份產生選項
+  const years = [...new Set(allExhibitions.map(e => e.year).filter(Boolean))].sort((a, b) => a - b);
 
   countries.forEach(c => {
     const opt = document.createElement("option");
@@ -61,9 +79,9 @@ function getFilteredData() {
       !keyword ||
       item.title_zh.toLowerCase().includes(keyword) ||
       (item.title_orig && item.title_orig.toLowerCase().includes(keyword)) ||
-      item.city.toLowerCase().includes(keyword) ||
-      item.venue.toLowerCase().includes(keyword) ||
-      item.country.toLowerCase().includes(keyword);
+      (item.city && item.city.toLowerCase().includes(keyword)) ||
+      (item.venue && item.venue.toLowerCase().includes(keyword)) ||
+      (item.country && item.country.toLowerCase().includes(keyword));
 
     return matchCat && matchCountry && matchYear && matchKeyword;
   });
@@ -81,27 +99,34 @@ function renderCards(data) {
   container.innerHTML = "";
 
   if (data.length === 0) {
-    container.innerHTML = `<p style="color:#94a3b8; grid-column: 1/-1; text-align:center; padding:40px;">找不到符合篩選條件的展覽。</p>`;
+    container.innerHTML = `<p style="color:#64748b; grid-column: 1/-1; text-align:center; padding:48px; background:#fff; border-radius:16px;">找不到符合目前篩選條件的即將舉辦展覽，請嘗試調整關鍵字或清除篩選。</p>`;
     return;
   }
 
   data.forEach(item => {
+    const styleInfo = CATEGORY_STYLES[item.category] || CATEGORY_STYLES["智慧醫療"];
     const card = document.createElement("article");
     card.className = "expo-card";
     card.innerHTML = `
-      <div>
-        <div class="card-top">
-          <span class="cat-tag">${item.category}</span>
-          <span class="country-tag">📍 ${item.country}・${item.city}</span>
-        </div>
-        <h2 class="expo-title">${item.title_zh}</h2>
-        <div class="expo-orig">${item.title_orig !== item.title_zh ? item.title_orig : ""}</div>
-        <ul class="expo-meta">
-          <li><span>日期：</span>${item.start_date} ~ ${item.end_date}</li>
-          <li><span>場館：</span>${item.venue}</li>
-        </ul>
+      <div class="card-banner ${styleInfo.bannerClass}">
+        <span class="cat-tag">${item.category}</span>
+        <span class="banner-icon">${styleInfo.icon}</span>
       </div>
-      <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="official-btn">前往官方網站 ↗</a>
+      <div class="card-body">
+        <div>
+          <div class="country-row">
+            <span class="country-tag">📍 ${item.country}・${item.city}</span>
+            <span class="year-badge">${item.year}</span>
+          </div>
+          <h2 class="expo-title">${item.title_zh}</h2>
+          <div class="expo-orig">${item.title_orig && item.title_orig !== item.title_zh ? item.title_orig : ""}</div>
+          <ul class="expo-meta">
+            <li><span>📅 展期：</span>${item.start_date} ～ ${item.end_date}</li>
+            <li><span>🏛️ 場館：</span>${item.venue}</li>
+          </ul>
+        </div>
+        <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="official-btn">前往官方網站 ↗</a>
+      </div>
     `;
     container.appendChild(card);
   });
@@ -110,7 +135,6 @@ function renderCards(data) {
 function renderCalendar(data) {
   const calendarEl = document.getElementById("calendar");
   const events = data.map(item => {
-    // FullCalendar 的 end 日期為排他性，加一天以完整顯示結束日
     const endObj = new Date(item.end_date);
     endObj.setDate(endObj.getDate() + 1);
     const inclusiveEnd = endObj.toISOString().split("T")[0];
@@ -157,6 +181,23 @@ function setupEventListeners() {
   ["search-input", "category-filter", "country-filter", "year-filter"].forEach(id => {
     document.getElementById(id).addEventListener("input", renderAll);
     document.getElementById(id).addEventListener("change", renderAll);
+  });
+
+  // 頁首分類快速標籤點擊
+  document.querySelectorAll(".pill").forEach(pill => {
+    pill.addEventListener("click", () => {
+      document.getElementById("category-filter").value = pill.dataset.cat;
+      renderAll();
+    });
+  });
+
+  // 清除篩選按鈕
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    document.getElementById("search-input").value = "";
+    document.getElementById("category-filter").value = "ALL";
+    document.getElementById("country-filter").value = "ALL";
+    document.getElementById("year-filter").value = "ALL";
+    renderAll();
   });
 
   const btnList = document.getElementById("btn-list-view");

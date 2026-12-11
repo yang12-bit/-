@@ -20,7 +20,6 @@ async function loadData() {
     const res = await fetch(`data/exhibitions.json?t=${Date.now()}`);
     const rawData = await res.json();
 
-    // 自動計算並保留「上一年、今年、明年」三個完整年度
     const currentYear = new Date().getFullYear();
     const validYears = [currentYear - 1, currentYear, currentYear + 1];
 
@@ -43,6 +42,8 @@ async function loadData() {
 function populateDropdowns() {
   const countrySelect = document.getElementById("country-filter");
   const yearSelect = document.getElementById("year-filter");
+  const calJumpYear = document.getElementById("cal-jump-year");
+  const calJumpMonth = document.getElementById("cal-jump-month");
 
   const countries = [...new Set(allExhibitions.map(e => e.country).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, "zh-Hant")
@@ -55,8 +56,10 @@ function populateDropdowns() {
     countrySelect.appendChild(opt);
   });
 
-  // 動態產生「上一年、今年、明年」下拉選項
-  const currentYear = new Date().getFullYear();
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonthStr = String(now.getMonth() + 1).padStart(2, "0");
+
   const yearOptions = [
     { year: currentYear - 1, label: `${currentYear - 1} 年（去年）` },
     { year: currentYear, label: `${currentYear} 年（今年）` },
@@ -68,7 +71,15 @@ function populateDropdowns() {
     opt.value = yObj.year;
     opt.textContent = yObj.label;
     yearSelect.appendChild(opt);
+
+    const calOpt = document.createElement("option");
+    calOpt.value = yObj.year;
+    calOpt.textContent = `${yObj.year} 年`;
+    if (yObj.year === currentYear) calOpt.selected = true;
+    calJumpYear.appendChild(calOpt);
   });
+
+  calJumpMonth.value = currentMonthStr;
 }
 
 function getFilteredData() {
@@ -160,12 +171,17 @@ function renderCalendar(data) {
     };
   });
 
+  const jumpYear = document.getElementById("cal-jump-year").value;
+  const jumpMonth = document.getElementById("cal-jump-month").value;
+  const initialDateStr = jumpYear && jumpMonth ? `${jumpYear}-${jumpMonth}-01` : undefined;
+
   if (calendarInstance) {
     calendarInstance.destroy();
   }
 
   calendarInstance = new FullCalendar.Calendar(calendarEl, {
     initialView: "dayGridMonth",
+    initialDate: initialDateStr,
     locale: "zh-tw",
     height: "auto",
     headerToolbar: {
@@ -179,6 +195,17 @@ function renderCalendar(data) {
       listYear: "年度總覽"
     },
     events: events,
+    datesSet: function (info) {
+      const midDate = new Date((info.start.getTime() + info.end.getTime()) / 2);
+      const yStr = String(midDate.getFullYear());
+      const mStr = String(midDate.getMonth() + 1).padStart(2, "0");
+      const yearBox = document.getElementById("cal-jump-year");
+      const monthBox = document.getElementById("cal-jump-month");
+      if ([...yearBox.options].some(o => o.value === yStr)) {
+        yearBox.value = yStr;
+      }
+      monthBox.value = mStr;
+    },
     eventClick: function (info) {
       info.jsEvent.preventDefault();
       if (info.event.url) {
@@ -190,10 +217,27 @@ function renderCalendar(data) {
   calendarInstance.render();
 }
 
+function jumpCalendarToSelected() {
+  if (!calendarInstance) return;
+  const y = document.getElementById("cal-jump-year").value;
+  const m = document.getElementById("cal-jump-month").value;
+  calendarInstance.gotoDate(`${y}-${m}-01`);
+}
+
 function setupEventListeners() {
   ["search-input", "category-filter", "country-filter", "year-filter"].forEach(id => {
     document.getElementById(id).addEventListener("input", renderAll);
     document.getElementById(id).addEventListener("change", renderAll);
+  });
+
+  document.getElementById("cal-jump-year").addEventListener("change", jumpCalendarToSelected);
+  document.getElementById("cal-jump-month").addEventListener("change", jumpCalendarToSelected);
+
+  document.getElementById("cal-jump-today").addEventListener("click", () => {
+    const now = new Date();
+    document.getElementById("cal-jump-year").value = String(now.getFullYear());
+    document.getElementById("cal-jump-month").value = String(now.getMonth() + 1).padStart(2, "0");
+    if (calendarInstance) calendarInstance.today();
   });
 
   document.querySelectorAll(".pill").forEach(pill => {

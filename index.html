@@ -103,6 +103,25 @@
     <section id="list-view" class="expo-grid"></section>
 
     <section id="calendar-view" class="calendar-container hidden">
+      <div class="calendar-jump-bar">
+        <span class="jump-label">📅 快速跳轉至：</span>
+        <select id="cal-jump-year" aria-label="選擇行事曆年份"></select>
+        <select id="cal-jump-month" aria-label="選擇行事曆月份">
+          <option value="01">1 月</option>
+          <option value="02">2 月</option>
+          <option value="03">3 月</option>
+          <option value="04">4 月</option>
+          <option value="05">5 月</option>
+          <option value="06">6 月</option>
+          <option value="07">7 月</option>
+          <option value="08">8 月</option>
+          <option value="09">9 月</option>
+          <option value="10">10 月</option>
+          <option value="11">11 月</option>
+          <option value="12">12 月</option>
+        </select>
+        <button id="cal-jump-today" class="jump-today-btn">回到本月</button>
+      </div>
       <div id="calendar"></div>
     </section>
   </main>

@@ -392,6 +392,57 @@ body {
   box-shadow: var(--shadow-soft);
 }
 
+.calendar-jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(90deg, #f0f9ff 0%, #f0fdfa 100%);
+  border: 1px solid #bae6fd;
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+
+.jump-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--primary-blue);
+}
+
+.calendar-jump-bar select {
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+  color: var(--text-dark);
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.calendar-jump-bar select:focus {
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+.jump-today-btn {
+  background: var(--primary-teal);
+  color: #ffffff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.jump-today-btn:hover {
+  opacity: 0.9;
+}
+
 .fc {
   --fc-button-bg-color: #0284c7;
   --fc-button-border-color: #0284c7;

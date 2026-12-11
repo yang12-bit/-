@@ -1,7 +1,6 @@
 let allExhibitions = [];
 let calendarInstance = null;
 
-// 四大分類對應的視覺樣式與圖示
 const CATEGORY_STYLES = {
   "輔具": { bannerClass: "banner-assistive", icon: "🦽" },
   "長照": { bannerClass: "banner-longterm", icon: "🏡" },
@@ -21,11 +20,13 @@ async function loadData() {
     const res = await fetch(`data/exhibitions.json?t=${Date.now()}`);
     const rawData = await res.json();
 
-    // 前端雙重把關：過濾掉結束日期已經過去的過期展覽
-    const todayStr = new Date().toISOString().split("T")[0];
+    // 自動計算並保留「上一年、今年、明年」三個完整年度
+    const currentYear = new Date().getFullYear();
+    const validYears = [currentYear - 1, currentYear, currentYear + 1];
+
     allExhibitions = rawData.filter(item => {
-      const endDate = item.end_date || item.start_date;
-      return endDate >= todayStr;
+      const itemYear = Number(item.year) || new Date(item.start_date).getFullYear();
+      return validYears.includes(itemYear);
     });
 
     allExhibitions.sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
@@ -43,12 +44,9 @@ function populateDropdowns() {
   const countrySelect = document.getElementById("country-filter");
   const yearSelect = document.getElementById("year-filter");
 
-  // 自動依據資料庫裡的所有國家產生選項（不限制國家數量）
   const countries = [...new Set(allExhibitions.map(e => e.country).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, "zh-Hant")
   );
-  // 自動依據所有未來年份產生選項
-  const years = [...new Set(allExhibitions.map(e => e.year).filter(Boolean))].sort((a, b) => a - b);
 
   countries.forEach(c => {
     const opt = document.createElement("option");
@@ -57,10 +55,18 @@ function populateDropdowns() {
     countrySelect.appendChild(opt);
   });
 
-  years.forEach(y => {
+  // 動態產生「上一年、今年、明年」下拉選項
+  const currentYear = new Date().getFullYear();
+  const yearOptions = [
+    { year: currentYear - 1, label: `${currentYear - 1} 年（去年）` },
+    { year: currentYear, label: `${currentYear} 年（今年）` },
+    { year: currentYear + 1, label: `${currentYear + 1} 年（明年）` }
+  ];
+
+  yearOptions.forEach(yObj => {
     const opt = document.createElement("option");
-    opt.value = y;
-    opt.textContent = `${y} 年`;
+    opt.value = yObj.year;
+    opt.textContent = yObj.label;
     yearSelect.appendChild(opt);
   });
 }
@@ -99,12 +105,19 @@ function renderCards(data) {
   container.innerHTML = "";
 
   if (data.length === 0) {
-    container.innerHTML = `<p style="color:#64748b; grid-column: 1/-1; text-align:center; padding:48px; background:#fff; border-radius:16px;">找不到符合目前篩選條件的即將舉辦展覽，請嘗試調整關鍵字或清除篩選。</p>`;
+    container.innerHTML = `<p style="color:#64748b; grid-column: 1/-1; text-align:center; padding:48px; background:#fff; border-radius:16px;">找不到符合目前篩選條件的展覽，請嘗試調整關鍵字或清除篩選。</p>`;
     return;
   }
 
+  const currentYear = new Date().getFullYear();
+
   data.forEach(item => {
     const styleInfo = CATEGORY_STYLES[item.category] || CATEGORY_STYLES["智慧醫療"];
+    let yearTagText = `${item.year}`;
+    if (Number(item.year) === currentYear - 1) yearTagText = `${item.year} 歷年回顧`;
+    if (Number(item.year) === currentYear) yearTagText = `${item.year} 當年度`;
+    if (Number(item.year) === currentYear + 1) yearTagText = `${item.year} 預告`;
+
     const card = document.createElement("article");
     card.className = "expo-card";
     card.innerHTML = `
@@ -116,7 +129,7 @@ function renderCards(data) {
         <div>
           <div class="country-row">
             <span class="country-tag">📍 ${item.country}・${item.city}</span>
-            <span class="year-badge">${item.year}</span>
+            <span class="year-badge">${yearTagText}</span>
           </div>
           <h2 class="expo-title">${item.title_zh}</h2>
           <div class="expo-orig">${item.title_orig && item.title_orig !== item.title_zh ? item.title_orig : ""}</div>
@@ -183,7 +196,6 @@ function setupEventListeners() {
     document.getElementById(id).addEventListener("change", renderAll);
   });
 
-  // 頁首分類快速標籤點擊
   document.querySelectorAll(".pill").forEach(pill => {
     pill.addEventListener("click", () => {
       document.getElementById("category-filter").value = pill.dataset.cat;
@@ -191,7 +203,6 @@ function setupEventListeners() {
     });
   });
 
-  // 清除篩選按鈕
   document.getElementById("reset-btn").addEventListener("click", () => {
     document.getElementById("search-input").value = "";
     document.getElementById("category-filter").value = "ALL";

@@ -8,9 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 </head>
 <body>
-  <!-- 明亮科技感頁首與向量插圖裝飾 -->
   <header class="hero-header">
-    <div class="hero-pattern"></div>
     <div class="container hero-flex">
       <div class="hero-text">
         <div class="badge">
@@ -19,7 +17,7 @@
         </div>
         <h1>全球智慧醫療與長照輔具展覽公告</h1>
         <p class="subtitle">
-          每日自動彙整國內外最新展會動態，涵蓋輔具、長照、遠距醫療與智慧醫療四大領域，自動過濾過期活動。
+          每日自動彙整國內外展會動態，涵蓋輔具、長照、遠距醫療與智慧醫療四大領域，自動維護「上一年、今年、明年」完整三年度資訊。
         </p>
         <div class="category-pills">
           <span class="pill" data-cat="輔具">🦽 輔具復健</span>
@@ -28,27 +26,22 @@
           <span class="pill" data-cat="智慧醫療">🧬 智慧醫療</span>
         </div>
         <div class="update-info">
-          🔄 系統每日自動同步最新資訊 ｜ 最後更新：<span id="last-updated">載入中...</span>
+          🔄 系統每日自動同步更新 ｜ 最後更新：<span id="last-updated">載入中...</span>
         </div>
       </div>
 
-      <!-- 現代醫療科技 SVG 視覺插圖 -->
       <div class="hero-illustration" aria-hidden="true">
         <svg viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg">
           <circle cx="190" cy="140" r="115" fill="url(#glowGrad)" opacity="0.55"/>
           <rect x="45" y="42" width="250" height="175" rx="20" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/>
           <rect x="65" y="64" width="90" height="12" rx="6" fill="#0EA5E9"/>
           <rect x="65" y="86" width="140" height="8" rx="4" fill="#CBD5E1"/>
-          <!-- 醫療十字與心電圖波形 -->
           <rect x="225" y="62" width="46" height="46" rx="12" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2"/>
           <path d="M248 73V97M236 85H260" stroke="#0284C7" stroke-width="4" stroke-linecap="round"/>
-          <!-- 波形線 -->
           <path d="M68 145H115L130 118L148 172L166 130L180 145H268" stroke="#14B8A6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- 底部資訊卡片 -->
           <rect x="65" y="182" width="60" height="16" rx="8" fill="#CCFBF1"/>
           <rect x="135" y="182" width="60" height="16" rx="8" fill="#E0F2FE"/>
           <rect x="205" y="182" width="65" height="16" rx="8" fill="#F1F5F9"/>
-          <!-- 浮動地球連線徽章 -->
           <circle cx="62" cy="195" r="34" fill="#0284C7"/>
           <circle cx="62" cy="195" r="20" stroke="#FFFFFF" stroke-width="2"/>
           <ellipse cx="62" cy="195" rx="9" ry="20" stroke="#FFFFFF" stroke-width="2"/>
@@ -65,7 +58,6 @@
   </header>
 
   <main class="container">
-    <!-- 篩選控制面板 -->
     <section class="filter-panel">
       <div class="filter-grid">
         <div class="filter-group">
@@ -91,14 +83,14 @@
         <div class="filter-group">
           <label for="year-filter">🗓️ 年份</label>
           <select id="year-filter">
-            <option value="ALL">全部年份</option>
+            <option value="ALL">全部年份（近三年）</option>
           </select>
         </div>
       </div>
 
       <div class="view-controls">
         <div class="result-count">
-          共篩選出 <strong id="count-num">0</strong> 場即將舉辦的展覽
+          共篩選出 <strong id="count-num">0</strong> 場展覽
           <button id="reset-btn" class="reset-link">清除篩選</button>
         </div>
         <div class="tab-buttons">
@@ -108,10 +100,8 @@
       </div>
     </section>
 
-    <!-- 展覽卡片列表 -->
     <section id="list-view" class="expo-grid"></section>
 
-    <!-- 年度行事曆視圖 -->
     <section id="calendar-view" class="calendar-container hidden">
       <div id="calendar"></div>
     </section>

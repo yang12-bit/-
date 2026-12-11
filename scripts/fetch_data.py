@@ -9,15 +9,13 @@ from deep_translator import GoogleTranslator
 
 DATA_FILE = "data/exhibitions.json"
 
-# 四大分類關鍵字庫
 CATEGORY_KEYWORDS = {
-    "輔具": ["assistive", "rehabilitation", "disability", "wheelchair", "prosthetics", "rehacare", "輔具", "復健", "福祉"],
-    "長照": ["elderly", "aging", "ageing", "senior", "long-term care", "nursing", "home care", "caretex", "長照", "銀髮", "照顧", "高齡"],
-    "遠距醫療": ["telemedicine", "telehealth", "remote patient", "connected health", "virtual care", "遠距醫療", "遠距照護"],
-    "智慧醫療": ["smart health", "digital health", "medical", "medtech", "ai health", "hospital", "medica", "himss", "智慧醫療", "醫療科技", "生技醫療"]
+    "輔具": ["assistive", "rehabilitation", "disability", "wheelchair", "prosthetics", "rehacare", "atlife", "h.c.r", "輔具", "復健", "福祉"],
+    "長照": ["elderly", "aging", "ageing", "senior", "long-term care", "nursing", "home care", "caretex", "cares expo", "長照", "銀髮", "照顧", "高齡"],
+    "遠距醫療": ["telemedicine", "telehealth", "remote patient", "connected health", "virtual care", "hlth", "ata nexus", "遠距醫療", "遠距照護"],
+    "智慧醫療": ["smart health", "digital health", "medical", "medtech", "ai health", "hospital", "medica", "himss", "kimes", "智慧醫療", "醫療科技", "生技醫療"]
 }
 
-# 全球主要參展國家自動辨識對照表（支援自動新增任何國家）
 COUNTRY_MAP = {
     "taiwan": ("台灣", "台北"),
     "taipei": ("台灣", "台北"),
@@ -90,10 +88,11 @@ def detect_country_and_city(text):
     return "國際跨國", "依官網公告"
 
 
-def extract_future_date(text, current_year):
-    """從標題或摘要中萃取未來年份與月份，避免寫入過期日期"""
-    year_match = re.search(r"\b(202[6-9]|2030)\b", text)
-    target_year = int(year_match.group(1)) if year_match else current_year
+def extract_exhibition_date(text, valid_years):
+    now = datetime.now()
+    year_pattern = "|".join(str(y) for y in valid_years)
+    year_match = re.search(rf"\b({year_pattern})\b", text)
+    target_year = int(year_match.group(1)) if year_match else now.year
 
     months = {
         "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
@@ -105,19 +104,18 @@ def extract_future_date(text, current_year):
             target_month = m_num
             break
 
-    now = datetime.now()
     if target_month:
-        if target_year == now.year and target_month < now.month:
-            target_year += 1
         start_dt = datetime(target_year, target_month, 15)
     else:
-        # 若新聞未標明具體月份，排入未來 60 天內的預告檔期
-        start_dt = now + timedelta(days=60)
-        if year_match and int(year_match.group(1)) > now.year:
-            start_dt = datetime(int(year_match.group(1)), 6, 15)
+        if target_year == now.year:
+            start_dt = now + timedelta(days=30)
+            if start_dt.year > now.year:
+                start_dt = datetime(now.year, 12, 20)
+        else:
+            start_dt = datetime(target_year, 6, 15)
 
     end_dt = start_dt + timedelta(days=3)
-    return start_dt.strftime("%Y-%m-%d"), end_dt.strftime("%Y-%m-%d"), start_dt.year
+    return start_dt.strftime("%Y-%m-%d"), end_dt.strftime("%Y-%m-%d"), target_year
 
 
 def translate_to_zh(text):
@@ -131,43 +129,44 @@ def translate_to_zh(text):
         return text
 
 
-def fetch_global_exhibitions():
-    """針對四大領域與國內外年度展會自動檢索最新未過期公告"""
-    now = datetime.now()
-    next_year = now.year + 1
+def fetch_global_exhibitions(valid_years):
+    prev_year, curr_year, next_year = valid_years
+    year_query = f"{prev_year}+OR+{curr_year}+OR+{next_year}"
 
     queries = [
-        f"assistive+technology+rehabilitation+expo+{now.year}+OR+{next_year}",
-        f"elderly+care+aging+long+term+care+exhibition+{now.year}+OR+{next_year}",
-        f"telehealth+telemedicine+summit+expo+{now.year}+OR+{next_year}",
-        f"smart+healthcare+medtech+medical+expo+{now.year}+OR+{next_year}",
-        f"台灣+輔具+長照+智慧醫療+展覽+{now.year}+OR+{next_year}"
+        f"assistive+technology+rehabilitation+expo+{year_query}",
+        f"elderly+care+aging+long+term+care+exhibition+{year_query}",
+        f"telehealth+telemedicine+summit+expo+{year_query}",
+        f"smart+healthcare+medtech+medical+expo+{year_query}",
+        f"台灣+輔具+長照+遠距醫療+智慧醫療+展覽+{year_query}"
     ]
 
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
     scraped = []
 
     for q in queries:
-        # 抓取近 30 天內發布的最新展會公告 (when:30d)
-        url = f"https://news.google.com/rss/search?q={q}+when:30d&hl=en-US&gl=US&ceid=US:en"
+        url = f"https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
         try:
             resp = requests.get(url, headers=headers, timeout=15)
             soup = BeautifulSoup(resp.content, "xml")
-            for item in soup.find_all("item")[:8]:
+            for item in soup.find_all("item")[:10]:
                 raw_title = item.title.text.split(" - ")[0].strip()
                 link = item.link.text.strip()
 
-                # 過濾掉非展覽類的新聞雜訊
                 if not any(w in raw_title.lower() for w in ["expo", "exhibition", "fair", "congress", "summit", "conference", "展", "博覽會"]):
                     continue
 
                 category = classify_exhibition(raw_title)
                 country, city = detect_country_and_city(raw_title)
-                start_date, end_date, year = extract_future_date(raw_title, now.year)
+                start_date, end_date, year = extract_exhibition_date(raw_title, valid_years)
+
+                if year not in valid_years:
+                    continue
+
                 title_zh = translate_to_zh(raw_title)
 
                 scraped.append({
-                    "id": hashlib.md5(raw_title.encode("utf-8")).hexdigest()[:12],
+                    "id": hashlib.md5(f"{raw_title}_{year}".encode("utf-8")).hexdigest()[:12],
                     "title_zh": title_zh,
                     "title_orig": raw_title,
                     "category": category,
@@ -186,43 +185,40 @@ def fetch_global_exhibitions():
 
 
 def main():
-    today_str = datetime.now().strftime("%Y-%m-%d")
+    current_year = datetime.now().year
+    valid_years = [current_year - 1, current_year, current_year + 1]
+    print(f"目前自動維護年份範圍：{valid_years}（上一年、今年、明年）")
+
     existing_data = load_existing()
-
     seen_keys = set()
-    valid_exhibitions = []
-    removed_expired = 0
+    kept_exhibitions = []
+    removed_old_years = 0
 
-    # 1. 保留既有資料中「尚未過期」的展覽
     for item in existing_data:
-        end_date = item.get("end_date") or item.get("start_date", "")
-        if end_date < today_str:
-            removed_expired += 1
+        item_year = int(item.get("year") or item.get("start_date", "0000")[:4])
+        if item_year not in valid_years:
+            removed_old_years += 1
             continue
 
-        key = generate_dedup_key(item.get("title_orig", item["title_zh"]), item["year"], item["country"])
+        key = generate_dedup_key(item.get("title_orig", item["title_zh"]), item_year, item["country"])
         if key not in seen_keys:
             seen_keys.add(key)
-            valid_exhibitions.append(item)
+            kept_exhibitions.append(item)
 
-    # 2. 自動抓取最新國內外展會並去除重複
-    new_items = fetch_global_exhibitions()
+    new_items = fetch_global_exhibitions(valid_years)
     added_count = 0
     for item in new_items:
-        if item["end_date"] < today_str:
-            continue
         key = generate_dedup_key(item["title_orig"], item["year"], item["country"])
         if key not in seen_keys:
             seen_keys.add(key)
-            valid_exhibitions.append(item)
+            kept_exhibitions.append(item)
             added_count += 1
 
-    # 3. 依開始日期排序並寫回 JSON
-    valid_exhibitions.sort(key=lambda x: x["start_date"])
+    kept_exhibitions.sort(key=lambda x: x["start_date"])
     with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(valid_exhibitions, f, ensure_ascii=False, indent=2)
+        json.dump(kept_exhibitions, f, ensure_ascii=False, indent=2)
 
-    print(f"更新完成！清除 {removed_expired} 筆過期展覽，新增 {added_count} 筆新展覽，目前共 {len(valid_exhibitions)} 筆。")
+    print(f"同步完成！淘汰超齡年份 {removed_old_years} 筆，新增 {added_count} 筆，目前共 {len(kept_exhibitions)} 筆。")
 
 
 if __name__ == "__main__":
